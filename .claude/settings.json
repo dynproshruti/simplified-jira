@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(.\\venv\\Scripts\\python.exe app.py)",
+      "PowerShell(.\\venv\\Scripts\\python.exe -m pytest)",
+      "PowerShell(.\\venv\\Scripts\\python.exe -m pytest *)",
+      "PowerShell(.\\venv\\Scripts\\python.exe -m pip install -r requirements.txt)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.production)",
+      "Edit(./.env)",
+      "Edit(./.env.production)",
+      "PowerShell(*DROP DATABASE*)",
+      "PowerShell(*DROP SCHEMA*)",
+      "PowerShell(*TRUNCATE*)",
+      "PowerShell(*dropdb*)",
+      "Bash(*DROP DATABASE*)",
+      "Bash(*drop database*)",
+      "Bash(*DROP SCHEMA*)",
+      "Bash(*drop schema*)",
+      "Bash(*TRUNCATE*)",
+      "Bash(*truncate*)",
+      "Bash(*dropdb*)"
+    ]
+  }
+}

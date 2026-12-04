@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Admin</h1>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Users</div>
+      <div class="card-body">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Team</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for u in users %}
+            <tr class="{{ '' if u.active else 'text-muted' }}">
+              <td>{{ u.name }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.role|capitalize }}</td>
+              <td>{{ u.team.name }}</td>
+              <td>{% if u.active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Deactivated</span>{% endif %}</td>
+              <td><a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin_edit_user', user_id=u.id) }}">Edit</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+
+        <h2 class="h6 mt-4">Add user</h2>
+        <form method="post" action="{{ url_for('admin_add_user') }}" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-6"><input class="form-control" name="name" placeholder="Name" required></div>
+          <div class="col-md-6"><input class="form-control" type="email" name="email" placeholder="Email" required></div>
+          <div class="col-md-4">
+            <select class="form-select" name="role" required>
+              {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == 'employee' }}>{{ r|capitalize }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <select class="form-select" name="team_id" required>
+              <option value="">Choose team...</option>
+              {% for t in teams %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4"><input class="form-control" type="password" name="password" placeholder="First password (8+ chars)" required minlength="8"></div>
+          <div class="col-12"><button class="btn btn-primary" type="submit">Add user</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Teams</div>
+      <div class="card-body">
+        {% for t in teams %}
+          <div class="d-flex gap-2 mb-2">
+            <form method="post" action="{{ url_for('admin_rename_team', team_id=t.id) }}" class="d-flex gap-2 flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input class="form-control form-control-sm" name="name" value="{{ t.name }}" required aria-label="Team name">
+              <button class="btn btn-outline-primary btn-sm" type="submit">Rename</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_delete_team', team_id=t.id) }}"
+                  onsubmit="return confirm('Delete this team?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+            </form>
+          </div>
+        {% else %}
+          <p class="text-muted">No teams yet.</p>
+        {% endfor %}
+
+        <h2 class="h6 mt-4">Add team</h2>
+        <form method="post" action="{{ url_for('admin_add_team') }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="form-control form-control-sm" name="name" placeholder="Team name" required>
+          <button class="btn btn-primary btn-sm" type="submit">Add</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

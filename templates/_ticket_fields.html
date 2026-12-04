@@ -1,0 +1,68 @@
+{# Shared fields for the new-ticket and edit-ticket forms. #}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="mb-3">
+  <label class="form-label" for="title">Title *</label>
+  <input class="form-control" id="title" name="title" value="{{ values.title }}" required maxlength="200">
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-sm-6">
+    <label class="form-label" for="type">Type *</label>
+    <select class="form-select" id="type" name="type">
+      {% for t in types %}<option value="{{ t }}" {{ 'selected' if t == values.type }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-6">
+    <label class="form-label" for="priority">Priority *</label>
+    <select class="form-select" id="priority" name="priority">
+      {% for p in priorities %}<option value="{{ p }}" {{ 'selected' if p == values.priority }}>{{ p }}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+<div class="mb-3">
+  <label class="form-label" for="description">Description</label>
+  <textarea class="form-control" id="description" name="description" rows="4">{{ values.description }}</textarea>
+</div>
+<div class="mb-3" id="linked-story-group">
+  <label class="form-label" for="linked_story_id">Linked story</label>
+  <select class="form-select" id="linked_story_id" name="linked_story_id">
+    <option value="">None</option>
+    {% for s in stories %}<option value="{{ s.id }}" {{ 'selected' if s.id|string == values.linked_story_id }}>{{ s.key }}: {{ s.title }}</option>{% endfor %}
+  </select>
+  <div class="form-text">Only used for Defects.</div>
+</div>
+<div class="mb-3">
+  <label class="form-label" for="owner_id">Owner</label>
+  {% if current_user.is_manager %}
+    <select class="form-select" id="owner_id" name="owner_id">
+      <option value="">Unassigned</option>
+      {% for u in owners %}<option value="{{ u.id }}" {{ 'selected' if u.id|string == values.owner_id }}>{{ u.name }} ({{ u.team.name }})</option>{% endfor %}
+    </select>
+  {% else %}
+    <input class="form-control" id="owner_id" value="{{ ticket.owner.name if ticket and ticket.owner else 'Unassigned' }}" disabled>
+    <div class="form-text">Only a manager can set the owner.</div>
+  {% endif %}
+</div>
+{% if ticket and ticket.sprint_id %}
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="form-label" for="start_date">Start date</label>
+      <input class="form-control" type="date" id="start_date" name="start_date" value="{{ values.start_date }}">
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label" for="end_date">End date</label>
+      <input class="form-control" type="date" id="end_date" name="end_date" value="{{ values.end_date }}">
+    </div>
+  </div>
+{% elif ticket %}
+  <p class="form-text">Backlog tickets have no dates. Dates are filled from the sprint when the ticket is dragged into it.</p>
+{% endif %}
+<script>
+  // Show the linked story only for Defects (the server also ignores it for other types).
+  (function () {
+    var type = document.getElementById("type");
+    var group = document.getElementById("linked-story-group");
+    function toggle() { group.classList.toggle("d-none", type.value !== "Defect"); }
+    type.addEventListener("change", toggle);
+    toggle();
+  })();
+</script>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Edit user{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin') }}">&larr; Back to Admin</a>
+<h1 class="h3 my-3">Edit user: {{ user.name }}</h1>
+{% set is_me = user.id == current_user.id %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="name">Name</label>
+            <input class="form-control" id="name" name="name" value="{{ user.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" type="email" id="email" name="email" value="{{ user.email }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="role">Role</label>
+            <select class="form-select" id="role" name="role">
+              {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r == user.role }}>{{ r|capitalize }}</option>{% endfor %}
+            </select>
+            {% if is_me %}<div class="form-text">You cannot remove your own manager role.</div>{% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="team_id">Team</label>
+            <select class="form-select" id="team_id" name="team_id">
+              {% for t in teams %}<option value="{{ t.id }}" {{ 'selected' if t.id == user.team_id }}>{{ t.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="active" name="active" {{ 'checked' if user.active }}>
+            <label class="form-check-label" for="active">Active</label>
+            <div class="form-text">
+              {% if is_me %}You cannot deactivate your own account.{% else %}
+              Deactivating moves this user's unfinished tickets to the Backlog without an owner.{% endif %}
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">Save</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold">Reset password</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('admin_reset_password', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label" for="password">New password</label>
+            <input class="form-control" type="password" id="password" name="password" required minlength="8">
+            <div class="form-text">At least 8 characters. Tell the user their new password.</div>
+          </div>
+          <button class="btn btn-warning" type="submit">Reset password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

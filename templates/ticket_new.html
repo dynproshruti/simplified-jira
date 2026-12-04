@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}New ticket{% endblock %}
+{% block content %}
+<a href="{{ url_for('home') }}">&larr; Board</a>
+<h1 class="h3 my-3">New ticket</h1>
+<div class="card shadow-sm" style="max-width: 760px;">
+  <div class="card-body">
+    <form method="post">
+      {% include "_ticket_fields.html" %}
+      <p class="form-text">New tickets start in the Backlog with status To Do.</p>
+      <button class="btn btn-primary" type="submit">Create ticket</button>
+      <a class="btn btn-link" href="{{ url_for('home') }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
