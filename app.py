@@ -1,16 +1,25 @@
 """Simple Team Task Tracker - Flask routes."""
 import os
+import re
+import time
+import uuid
 from datetime import date
 from functools import wraps
 
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import (
+    Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for,
+)
 from flask_login import (
     LoginManager, current_user, login_required, login_user, logout_user,
 )
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from sqlalchemy import func
 
+from importer import (
+    ALLOWED_EXTENSIONS, FIELDS, MANAGER_ONLY_FIELDS, ImportFileError, auto_mapping, check_file,
+    create_tickets, header_labels, header_problem, mapping_problems, read_file,
+)
 from models import (
     BOARD_COLUMNS, DEFAULT_SPRINT_LENGTH_DAYS, MAX_SPRINT_LENGTH_DAYS, MIN_SPRINT_LENGTH_DAYS,
     PRIORITIES, ROLES, TICKET_TYPES, TO_DO, Setting, Team, Ticket, User,
@@ -24,6 +33,10 @@ login_manager = LoginManager()
 login_manager.login_view = "login"
 login_manager.login_message = "Please log in to continue."
 login_manager.login_message_category = "warning"
+
+MAX_UPLOAD_MB = 5
+UPLOAD_NAME_RE = re.compile(r"[0-9a-f]{32}\.(xlsx|csv)")  # names we give uploaded files
+UPLOAD_MAX_AGE_SECONDS = 24 * 60 * 60  # abandoned uploads are removed after a day
 
 
 @login_manager.user_loader
@@ -47,6 +60,8 @@ def create_app(database_url=None, **config):
         SQLALCHEMY_DATABASE_URI=database_url,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        MAX_CONTENT_LENGTH=MAX_UPLOAD_MB * 1024 * 1024,
+        UPLOAD_FOLDER=os.path.join(app.root_path, "uploads"),
     )
     app.config.update(config)
 
@@ -202,6 +217,11 @@ def register_routes(app):
     @app.errorhandler(404)
     def not_found(e):
         return render_template("error.html", code=404, message="Page not found."), 404
+
+    @app.errorhandler(413)
+    def too_large(e):
+        return render_template("error.html", code=413,
+                               message=f"The file is too large (maximum {MAX_UPLOAD_MB} MB)."), 413
 
     @app.errorhandler(CSRFError)
     def csrf_error(e):
@@ -516,6 +536,139 @@ def register_routes(app):
             db.session.commit()
             flash(f"Team {team.name} deleted.", "success")
         return redirect(url_for("admin"))
+
+
+    # ---------- Excel / CSV import ----------
+    # The uploaded file stays in uploads/ (under a random name) while the user
+    # goes through mapping and preview; it is deleted after the import or on cancel.
+
+    def upload_path(name):
+        return os.path.join(app.config["UPLOAD_FOLDER"], name)
+
+    def remove_upload():
+        state = session.pop("import", None)
+        if state and UPLOAD_NAME_RE.fullmatch(state.get("file", "")):
+            try:
+                os.remove(upload_path(state["file"]))
+            except OSError:
+                pass
+
+    def remove_old_uploads():
+        folder = app.config["UPLOAD_FOLDER"]
+        for name in os.listdir(folder):
+            path = os.path.join(folder, name)
+            try:
+                if UPLOAD_NAME_RE.fullmatch(name) and time.time() - os.path.getmtime(path) > UPLOAD_MAX_AGE_SECONDS:
+                    os.remove(path)
+            except OSError:
+                pass
+
+    def load_import():
+        """The upload in progress as (state, sheets), or None if there is none."""
+        state = session.get("import")
+        if not isinstance(state, dict) or not UPLOAD_NAME_RE.fullmatch(state.get("file", "")):
+            return None
+        path = upload_path(state["file"])
+        if not os.path.exists(path):
+            return None
+        try:
+            return state, read_file(path, state.get("name"))
+        except ImportFileError:
+            return None
+
+    def no_upload():
+        session.pop("import", None)
+        flash("Please upload a file first.", "warning")
+        return redirect(url_for("import_upload"))
+
+    @app.route("/import", methods=["GET", "POST"])
+    @login_required
+    def import_upload():
+        if request.method == "POST":
+            file = request.files.get("file")
+            filename = (file.filename or "").strip()[-100:] if file else ""
+            ext = os.path.splitext(filename)[1].lower()
+            if not filename:
+                flash("Please choose a file.", "danger")
+            elif ext not in ALLOWED_EXTENSIONS:
+                flash("Only .xlsx and .csv files can be imported.", "danger")
+            else:
+                remove_upload()  # a previous, unfinished import
+                os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+                remove_old_uploads()
+                name = uuid.uuid4().hex + ext
+                file.save(upload_path(name))
+                try:
+                    problem = header_problem(read_file(upload_path(name), filename))
+                except ImportFileError as e:
+                    problem = str(e)
+                if problem:
+                    os.remove(upload_path(name))
+                    flash(problem, "danger")
+                else:
+                    session["import"] = {"file": name, "name": filename, "mapping": None}
+                    return redirect(url_for("import_mapping"))
+        return render_template("import_upload.html", max_mb=MAX_UPLOAD_MB)
+
+    @app.route("/import/mapping", methods=["GET", "POST"])
+    @login_required
+    def import_mapping():
+        loaded = load_import()
+        if loaded is None:
+            return no_upload()
+        state, sheets = loaded
+        headers = header_labels(sheets[0])
+        mapping = state.get("mapping") or auto_mapping(sheets[0])
+        if request.method == "POST":
+            mapping = {}
+            for key, _ in FIELDS:
+                idx = parse_id(request.form.get("map_" + key))
+                mapping[key] = idx if idx is not None and idx < len(headers) else None
+            errors = mapping_problems(mapping)
+            if not errors:
+                state["mapping"] = mapping
+                session["import"] = state
+                return redirect(url_for("import_preview"))
+            for msg in errors:
+                flash(msg, "danger")
+        return render_template("import_mapping.html", state=state, fields=FIELDS,
+                               headers=headers, mapping=mapping,
+                               manager_only=MANAGER_ONLY_FIELDS, sheet_count=len(sheets))
+
+    @app.route("/import/preview")
+    @login_required
+    def import_preview():
+        loaded = load_import()
+        if loaded is None:
+            return no_upload()
+        state, sheets = loaded
+        if not state.get("mapping"):
+            return redirect(url_for("import_mapping"))
+        check = check_file(sheets, state["mapping"], current_user, active_sprint())
+        return render_template("import_preview.html", state=state, check=check)
+
+    @app.route("/import/confirm", methods=["POST"])
+    @login_required
+    def import_confirm():
+        loaded = load_import()
+        if loaded is None:
+            return no_upload()
+        state, sheets = loaded
+        if not state.get("mapping"):
+            return redirect(url_for("import_mapping"))
+        # Checked again: users, sprints or stories may have changed since the preview.
+        check = check_file(sheets, state["mapping"], current_user, active_sprint())
+        created = create_tickets(check, current_user)
+        db.session.commit()
+        remove_upload()
+        return render_template("import_result.html", state=state, check=check, created=created)
+
+    @app.route("/import/cancel", methods=["POST"])
+    @login_required
+    def import_cancel():
+        remove_upload()
+        flash("Import cancelled.", "info")
+        return redirect(url_for("home"))
 
 
 if __name__ == "__main__":

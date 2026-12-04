@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Import - columns{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Import tickets: match the columns</h1>
+<p class="text-muted">File: {{ state.name }} ({{ sheet_count }} sheet{{ "s" if sheet_count != 1 }}).
+  Columns were matched by their header names; change any that are wrong.</p>
+<div class="card shadow-sm" style="max-width: 760px;">
+  <div class="card-body">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Ticket field</th><th>Column in your file</th></tr></thead>
+        <tbody>
+        {% for key, label in fields %}
+          <tr>
+            <td>
+              <label for="map_{{ key }}">{{ label }}</label>
+              {% if key == "title" %}<span class="text-danger">*</span>{% endif %}
+              {% if key in manager_only and not current_user.is_manager %}
+                <div class="form-text">Ignored (managers only)</div>
+              {% endif %}
+            </td>
+            <td>
+              <select class="form-select form-select-sm" id="map_{{ key }}" name="map_{{ key }}">
+                <option value="">- not imported -</option>
+                {% for header in headers %}
+                  <option value="{{ loop.index0 }}" {% if mapping.get(key) == loop.index0 %}selected{% endif %}>{{ header }}</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="form-text">Empty values get defaults: type Task, priority Medium, status To Do.</p>
+      <button class="btn btn-primary" type="submit">Preview</button>
+    </form>
+    <form method="post" action="{{ url_for('import_cancel') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-link px-0" type="submit">Cancel import</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Import finished{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Import finished</h1>
+<div class="alert alert-{{ 'success' if created else 'warning' }}">
+  {{ created|length }} ticket(s) imported from {{ state.name }}{% if check.skipped_count %},
+  {{ check.skipped_count }} row(s) skipped{% endif %}.
+</div>
+{% if created %}
+  <p>{% for t in created %}<a href="{{ url_for('ticket_view', ticket_id=t.id) }}">{{ t.key }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
+{% include "_import_skipped.html" %}
+<a class="btn btn-primary" href="{{ url_for('home') }}">Go to the board</a>
+<a class="btn btn-link" href="{{ url_for('import_upload') }}">Import another file</a>
+{% endblock %}

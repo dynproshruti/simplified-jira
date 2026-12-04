@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Import - preview{% endblock %}
+{% block container_class %}container-fluid px-4{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Import tickets: preview</h1>
+<p class="text-muted">File: {{ state.name }}. Nothing has been imported yet.</p>
+<p><strong>{{ check.good|length }}</strong> row(s) will be imported,
+  <strong>{{ check.skipped_count }}</strong> row(s) will be skipped.</p>
+
+<div class="d-flex gap-2 mb-3">
+  <form method="post" action="{{ url_for('import_confirm') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary" type="submit" {% if not check.good %}disabled{% endif %}>
+      Import {{ check.good|length }} ticket(s)</button>
+  </form>
+  <a class="btn btn-outline-secondary" href="{{ url_for('import_mapping') }}">Back to columns</a>
+  <form method="post" action="{{ url_for('import_cancel') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-link" type="submit">Cancel import</button>
+  </form>
+</div>
+
+{% include "_import_skipped.html" %}
+
+{% if check.good %}
+  <h2 class="h5 mt-4">Rows to import ({{ check.good|length }})</h2>
+  <div class="table-responsive">
+  <table class="table table-sm table-bordered bg-white">
+    <thead><tr><th>Sheet</th><th>Row</th><th>Type</th><th>Title</th><th>Priority</th><th>Status</th>
+      <th>Owner</th><th>Sprint</th><th>Start</th><th>End</th><th>Linked story</th><th>Notes</th></tr></thead>
+    <tbody>
+    {% for r in check.good %}
+      {% set v = r.values %}
+      <tr>
+        <td>{{ r.sheet }}</td><td>{{ r.row }}</td><td>{{ v.type }}</td><td>{{ v.title }}</td>
+        <td>{{ v.priority }}</td><td>{{ v.status }}</td>
+        <td>{{ v.owner.name if v.owner else "" }}</td>
+        <td>{{ v.sprint.name if v.sprint else "Backlog" }}</td>
+        <td class="text-nowrap">{{ v.start_date.strftime("%d/%m/%Y") if v.start_date else "" }}</td>
+        <td class="text-nowrap">{{ v.end_date.strftime("%d/%m/%Y") if v.end_date else "" }}</td>
+        <td>{{ v.linked_story.key if v.linked_story else "" }}</td>
+        <td class="small">{% for n in r.notes %}<div>{{ n }}</div>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endif %}
+{% endblock %}

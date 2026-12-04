@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import tickets{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Import tickets</h1>
+<div class="card shadow-sm" style="max-width: 760px;">
+  <div class="card-body">
+    <p>Upload an Excel (<code>.xlsx</code>) or <code>.csv</code> file, maximum {{ max_mb }} MB.
+      The first row must hold the column headers. All sheets are imported using the first sheet's columns.</p>
+    <p class="form-text">
+      Importable columns: Type, Title, Description, Priority, Status, Owner (email), Sprint,
+      Start date, End date, Linked story. Only Title is required.
+      Dates: DD/MM/YYYY, YYYY-MM-DD or Excel date cells.
+      {% if not current_user.is_manager %}
+        As you are not a manager, Owner and Sprint are ignored and all tickets go to the Backlog.
+      {% endif %}
+    </p>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <input class="form-control" type="file" name="file" accept=".xlsx,.csv" required>
+      </div>
+      <button class="btn btn-primary" type="submit">Upload</button>
+      <a class="btn btn-link" href="{{ url_for('home') }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

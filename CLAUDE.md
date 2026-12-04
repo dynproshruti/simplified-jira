@@ -24,7 +24,7 @@ Update this section at the end of every step.
 | 1 | Setup, DB connection, .env, models, seed.py, login, change password, Admin page | Done | 33 tests pass. venv on Python 3.14 (psycopg 3.3.9 OK). Bootstrap 5.3.3 in `static/bootstrap/`. `create_app(database_url, **config)` factory in app.py; tests use TEST_DATABASE_URL only. Deactivation clears Backlog tickets' dates. Home page is a placeholder until step 2. |
 | 2 | Board (create/edit/drag/delete) and ticket history | Done | 80 tests pass; user checked all drag/assign/delete flows in the browser. Rules live in `models.py` (`move_problem`, `can_*`, `move_ticket`); drag = POST `/tickets/<id>/move` JSON with `X-CSRFToken`. SortableJS 1.15.6 in `static/sortable/`. Board reloads after a successful drag. Form ids go through `parse_id`/`get_by_id` (no overflow crashes). |
 | 3 | Sprints and automatic rollover | Done | 100 tests pass; user checked it in the browser. `roll_over()` / `set_sprint_length()` in `models.py`; rollover runs in `before_request` with a `SELECT ... FOR UPDATE` lock on the settings row. Sprint length form on Admin (`POST /admin/sprint-length`). `ticket_history.changed_by_id` is now nullable: the existing `task_tracker` DB needs a one-time `ALTER TABLE ticket_history ALTER COLUMN changed_by_id DROP NOT NULL;` (`create_all` does not alter existing tables). |
-| 4 | Excel import with column mapping | Not started | |
+| 4 | Excel import with column mapping | Done | 163 tests pass; user checked it in the browser. Parsing/checking in `importer.py` (no Flask); routes `/import` -> `/import/mapping` -> `/import/preview` -> `/import/confirm` (+ `/import/cancel`) in app.py. Upload state in `session["import"]`; rows are re-checked at confirm. Uploads max 5 MB (`MAX_CONTENT_LENGTH`). |
 | 5 | Dashboard with cards, charts and filters | Not started | |
 
 ---
@@ -212,6 +212,18 @@ Update this section at the end of every step.
 - Imported tickets get a "created" history row.
 - The uploaded file is kept in `uploads/` between the upload, mapping and
   preview screens, and deleted after the import.
+- Unknown or deactivated owner email (manager upload) = problem row.
+- Linked story on a row that is not a Defect = problem row. The story must
+  be one the uploader can see.
+- Rows going to the Backlog: dates are dropped (note in preview), not a problem.
+- Any logged-in user can import. Max file size 5 MB.
+- Headers are auto-matched ignoring case/spaces/underscores; the user can change
+  the mapping. Title must be mapped. Values (type/priority/status) ignore case.
+- Blank title, title over 200 chars, start after end, bad date = problem row.
+- Blank rows are listed as skipped (runs of blank rows grouped).
+- CSV: UTF-8, fallback Windows-1252; delimiter `,` `;` or tab from the header line.
+- No duplicate check: importing the same file twice creates tickets twice.
+- Abandoned uploads older than a day are deleted on the next upload.
 
 ### Dashboard
 - Employees see only their own numbers, with only the sprint filter.
