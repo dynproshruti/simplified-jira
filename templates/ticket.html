@@ -42,7 +42,7 @@
       <ul class="list-group list-group-flush small">
         {% for h in ticket.history|reverse %}
           <li class="list-group-item">
-            <div class="text-muted">{{ h.created_at.strftime('%d %b %Y %H:%M') }} &middot; {{ h.changed_by.name }}</div>
+            <div class="text-muted">{{ h.created_at.strftime('%d %b %Y %H:%M') }} &middot; {{ h.changed_by.name if h.changed_by else 'System' }}</div>
             {% if h.action == "created" %}
               Created ({{ h.new_value }})
             {% else %}

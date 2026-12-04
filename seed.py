@@ -2,10 +2,10 @@
 
 Run:  .\\venv\\Scripts\\python.exe seed.py
 """
-from datetime import date, timedelta
+from datetime import date
 
 from models import (
-    DEFAULT_SPRINT_LENGTH_DAYS, Setting, Sprint, Team, Ticket, User, add_history, db,
+    DEFAULT_SPRINT_LENGTH_DAYS, Setting, Sprint, Team, Ticket, User, add_history, db, sprint_end,
 )
 
 SEED_PASSWORD = "ChangeMe123!"
@@ -52,7 +52,7 @@ def seed(today=None):
     sprint = Sprint.query.filter_by(name="Sprint 1").first()
     if sprint is None:
         sprint = Sprint(name="Sprint 1", start_date=today,
-                        end_date=today + timedelta(days=setting.sprint_length_days - 1))
+                        end_date=sprint_end(today, setting.sprint_length_days))
         db.session.add(sprint)
         report.append(f"Created Sprint 1 ({sprint.start_date} to {sprint.end_date}).")
     else:

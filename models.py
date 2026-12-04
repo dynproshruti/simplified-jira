@@ -1,5 +1,5 @@
 """Database tables and the small pieces of logic that belong to them."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask_login import UserMixin
 from flask_sqlalchemy import SQLAlchemy
@@ -21,6 +21,8 @@ PRIORITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
 
 MIN_PASSWORD_LENGTH = 8
 DEFAULT_SPRINT_LENGTH_DAYS = 14
+MIN_SPRINT_LENGTH_DAYS = 1
+MAX_SPRINT_LENGTH_DAYS = 90
 
 
 def password_problem(password):
@@ -132,7 +134,8 @@ class TicketHistory(db.Model):
     __tablename__ = "ticket_history"
     id = db.Column(db.Integer, primary_key=True)
     ticket_id = db.Column(db.Integer, db.ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False)
-    changed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    # NULL = done by the system (automatic sprint rollover); shown as "System".
+    changed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     action = db.Column(db.String(20), nullable=False)  # created / owner / status / sprint
     old_value = db.Column(db.String(200), nullable=True)
     new_value = db.Column(db.String(200), nullable=True)
@@ -178,6 +181,89 @@ def active_sprint(today=None):
             .filter(Sprint.start_date <= today, Sprint.end_date >= today)
             .order_by(Sprint.start_date.desc())
             .first())
+
+
+def latest_sprint():
+    return Sprint.query.order_by(Sprint.start_date.desc(), Sprint.id.desc()).first()
+
+
+def lock_settings():
+    """The settings row, locked until commit so two requests cannot roll over
+    (or change the length) at the same time. Created with defaults if missing."""
+    setting = db.session.query(Setting).filter_by(id=1).with_for_update().first()
+    if setting is None:
+        setting = Setting(id=1, sprint_length_days=DEFAULT_SPRINT_LENGTH_DAYS)
+        db.session.add(setting)
+        db.session.flush()
+    return setting
+
+
+def sprint_end(start, length_days):
+    """End day is included: a 14-day sprint starting 3 Dec ends 16 Dec."""
+    return start + timedelta(days=length_days - 1)
+
+
+def next_sprint_name():
+    n = Sprint.query.count() + 1
+    while Sprint.query.filter_by(name=f"Sprint {n}").first() is not None:
+        n += 1
+    return f"Sprint {n}"
+
+
+def new_sprint(start, length_days):
+    s = Sprint(name=next_sprint_name(), start_date=start, end_date=sprint_end(start, length_days))
+    db.session.add(s)
+    db.session.flush()
+    return s
+
+
+def roll_over(today=None):
+    """Make sure a sprint covers today. Every ended sprint is followed by a new
+    one starting the next day (missed sprints are created too). Unfinished
+    tickets move along, keeping their status and dates (empty dates are filled
+    from the new sprint). Returns the sprints created. The caller commits."""
+    today = today or date.today()
+    current = latest_sprint()
+    if current is not None and current.end_date >= today:
+        return []  # quick check without a lock: nothing to do
+    length = lock_settings().sprint_length_days
+    current = latest_sprint()  # read again now that we hold the lock
+    created = []
+    if current is None:
+        current = new_sprint(today, length)
+        created.append(current)
+    while current.end_date < today:
+        nxt = new_sprint(current.end_date + timedelta(days=1), length)
+        created.append(nxt)
+        unfinished = Ticket.query.filter(Ticket.sprint_id == current.id, Ticket.status != DONE).all()
+        for t in unfinished:
+            add_history(t, None, "sprint", current.name, nxt.name)
+            t.sprint = nxt
+            if t.start_date is None:
+                t.start_date = nxt.start_date
+            if t.end_date is None:
+                t.end_date = nxt.end_date
+        db.session.flush()
+        current = nxt
+    return created
+
+
+def set_sprint_length(text, today=None):
+    """Change the sprint length (whole days, 1 to 90) and the active sprint's end
+    date; rolls over at once if that end date is now past. Ticket dates are not
+    changed. Returns an error message, or None. The caller commits."""
+    text = str(text or "").strip()
+    days = int(text) if text.isdigit() and len(text) <= 3 else None
+    if days is None or not MIN_SPRINT_LENGTH_DAYS <= days <= MAX_SPRINT_LENGTH_DAYS:
+        return (f"Sprint length must be a whole number of days between "
+                f"{MIN_SPRINT_LENGTH_DAYS} and {MAX_SPRINT_LENGTH_DAYS}.")
+    today = today or date.today()
+    lock_settings().sprint_length_days = days
+    current = active_sprint(today)
+    if current is not None:
+        current.end_date = sprint_end(current.start_date, days)
+    roll_over(today)
+    return None
 
 
 # ---------- visibility ----------

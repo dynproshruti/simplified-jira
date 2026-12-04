@@ -48,6 +48,26 @@
   </div>
 
   <div class="col-lg-4">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header fw-semibold">Sprint settings</div>
+      <div class="card-body">
+        {% if sprint %}
+          <p class="mb-2">Current sprint: <strong>{{ sprint.name }}</strong>,
+            {{ sprint.start_date.strftime('%d %b %Y') }} to {{ sprint.end_date.strftime('%d %b %Y') }}</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin_sprint_length') }}" class="d-flex align-items-center gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="sprint_length_days" class="form-label mb-0 text-nowrap">Sprint length (days)</label>
+          <input class="form-control form-control-sm" style="max-width: 6rem;" type="number"
+                 id="sprint_length_days" name="sprint_length_days" value="{{ sprint_length }}"
+                 min="{{ min_length }}" max="{{ max_length }}" step="1" required>
+          <button class="btn btn-primary btn-sm" type="submit">Save</button>
+        </form>
+        <p class="form-text mb-0 mt-2">Also changes the current sprint's end date (ticket dates stay as they are).
+          If that date has already passed, the next sprint starts right away.</p>
+      </div>
+    </div>
+
     <div class="card shadow-sm">
       <div class="card-header fw-semibold">Teams</div>
       <div class="card-body">

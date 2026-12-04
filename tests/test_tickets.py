@@ -46,6 +46,12 @@ def test_manager_team_filter(client, sprint, manager, employee, other_team_emplo
 
 
 def test_board_without_active_sprint(client, employee):
+    # Since step 3 a sprint always exists; the only way to have none active is a
+    # sprint that starts in the future (e.g. the computer's date was changed back).
+    from datetime import timedelta
+    from models import Sprint
+    db.session.add(Sprint(name="Future", start_date=date.today() + timedelta(days=5),
+                          end_date=date.today() + timedelta(days=18)))
     make_ticket(employee, title="Lonely")
     login(client, "emp1@example.com")
     html = client.get("/").get_data(as_text=True)

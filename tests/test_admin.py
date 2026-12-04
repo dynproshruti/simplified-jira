@@ -103,7 +103,7 @@ def test_manager_can_deactivate_another_manager(as_manager, team):
 
 
 def test_deactivate_via_admin_moves_tickets(as_manager, manager, employee, team):
-    sprint = Sprint(name="Sprint 1", start_date=date(2026, 12, 3), end_date=date(2026, 12, 16))
+    sprint = Sprint(name="Test Sprint", start_date=date(2026, 12, 3), end_date=date(2026, 12, 16))
     t = Ticket(title="Work", type="Task", priority="Low", status="In Review",
                creator=manager, owner=employee, sprint=sprint)
     db.session.add_all([sprint, t])

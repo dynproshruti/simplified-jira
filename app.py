@@ -12,10 +12,11 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 from sqlalchemy import func
 
 from models import (
-    BOARD_COLUMNS, PRIORITIES, ROLES, TICKET_TYPES, TO_DO, Team, Ticket, User,
+    BOARD_COLUMNS, DEFAULT_SPRINT_LENGTH_DAYS, MAX_SPRINT_LENGTH_DAYS, MIN_SPRINT_LENGTH_DAYS,
+    PRIORITIES, ROLES, TICKET_TYPES, TO_DO, Setting, Team, Ticket, User,
     active_sprint, add_history, board_tickets, can_delete, can_set_owner, can_view,
     change_type, db, deactivate_user, delete_ticket, move_problem, move_ticket,
-    password_problem, set_owner, visible_tickets,
+    password_problem, roll_over, set_owner, set_sprint_length, visible_tickets,
 )
 
 csrf = CSRFProtect()
@@ -215,6 +216,15 @@ def register_routes(app):
         return render_template("error.html", code=500,
                                message="Something went wrong on the server. Please try again."), 500
 
+    # ---------- sprint rollover (checked on every request) ----------
+
+    @app.before_request
+    def sprint_rollover():
+        if request.endpoint == "static":
+            return
+        if roll_over():
+            db.session.commit()
+
     # ---------- login / logout / password ----------
 
     @app.route("/login", methods=["GET", "POST"])
@@ -371,7 +381,26 @@ def register_routes(app):
     def admin():
         users = User.query.order_by(User.active.desc(), User.name).all()
         teams = Team.query.order_by(Team.name).all()
-        return render_template("admin.html", users=users, teams=teams, roles=ROLES)
+        setting = db.session.get(Setting, 1)
+        return render_template(
+            "admin.html", users=users, teams=teams, roles=ROLES, sprint=active_sprint(),
+            sprint_length=setting.sprint_length_days if setting else DEFAULT_SPRINT_LENGTH_DAYS,
+            min_length=MIN_SPRINT_LENGTH_DAYS, max_length=MAX_SPRINT_LENGTH_DAYS)
+
+    @app.route("/admin/sprint-length", methods=["POST"])
+    @manager_required
+    def admin_sprint_length():
+        problem = set_sprint_length(request.form.get("sprint_length_days", ""))
+        if problem:
+            db.session.rollback()
+            flash(problem, "danger")
+        else:
+            db.session.commit()
+            sprint = active_sprint()
+            days = db.session.get(Setting, 1).sprint_length_days
+            flash(f"Sprint length set to {days} days. {sprint.name} now runs "
+                  f"{sprint.start_date:%d %b %Y} to {sprint.end_date:%d %b %Y}.", "success")
+        return redirect(url_for("admin"))
 
     @app.route("/admin/users/new", methods=["POST"])
     @manager_required

@@ -23,7 +23,7 @@ Update this section at the end of every step.
 | 0 | Working practices setup (CLAUDE.md, .gitignore, .env.example, settings) | Done | Decisions confirmed, settings.json approved, git initialised (no commits). Example files are in `examples/`. |
 | 1 | Setup, DB connection, .env, models, seed.py, login, change password, Admin page | Done | 33 tests pass. venv on Python 3.14 (psycopg 3.3.9 OK). Bootstrap 5.3.3 in `static/bootstrap/`. `create_app(database_url, **config)` factory in app.py; tests use TEST_DATABASE_URL only. Deactivation clears Backlog tickets' dates. Home page is a placeholder until step 2. |
 | 2 | Board (create/edit/drag/delete) and ticket history | Done | 80 tests pass; user checked all drag/assign/delete flows in the browser. Rules live in `models.py` (`move_problem`, `can_*`, `move_ticket`); drag = POST `/tickets/<id>/move` JSON with `X-CSRFToken`. SortableJS 1.15.6 in `static/sortable/`. Board reloads after a successful drag. Form ids go through `parse_id`/`get_by_id` (no overflow crashes). |
-| 3 | Sprints and automatic rollover | Not started | |
+| 3 | Sprints and automatic rollover | Done | 100 tests pass; user checked it in the browser. `roll_over()` / `set_sprint_length()` in `models.py`; rollover runs in `before_request` with a `SELECT ... FOR UPDATE` lock on the settings row. Sprint length form on Admin (`POST /admin/sprint-length`). `ticket_history.changed_by_id` is now nullable: the existing `task_tracker` DB needs a one-time `ALTER TABLE ticket_history ALTER COLUMN changed_by_id DROP NOT NULL;` (`create_all` does not alter existing tables). |
 | 4 | Excel import with column mapping | Not started | |
 | 5 | Dashboard with cards, charts and filters | Not started | |
 
@@ -184,6 +184,12 @@ Update this section at the end of every step.
   created too). Names increment automatically ("Sprint 2", "Sprint 3", ...).
 - Unfinished (not Done) tickets move to the next sprint and keep their status.
 - "Today" = the laptop/server's local date. A sprint ending today is still active today.
+- Rollover is checked at the start of every request (no background job). The
+  next sprint starts the day after the previous one ends.
+- If no sprint exists at all, "Sprint 1" starting today is created automatically.
+- Rollover history rows have no user (`changed_by_id` is NULL) and show "System".
+- Managers change the sprint length on the Admin page: whole days, 1 to 90.
+  Changing it does not change any ticket's dates.
 
 ### Excel import
 - File types: `.xlsx` (openpyxl) and `.csv` (Python's built-in csv module). No `.xls`.
