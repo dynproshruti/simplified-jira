@@ -2,8 +2,6 @@
 {% block title %}Board{% endblock %}
 {% block container_class %}container-fluid px-4{% endblock %}
 {% block content %}
-{% set type_colors = {"Feature": "primary", "Story": "success", "Task": "secondary", "Defect": "danger"} %}
-{% set priority_colors = {"Critical": "danger", "High": "warning", "Medium": "info", "Low": "light"} %}
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
   <h1 class="h3 mb-0">Board</h1>
@@ -33,12 +31,12 @@
      data-csrf="{{ csrf_token() }}">
   {% for column, tickets in columns.items() %}
     <div class="col" style="min-width: 220px;">
-      <div class="card h-100 {{ 'border-secondary' if column == 'Backlog' }}">
+      <div class="card h-100">
         <div class="card-header fw-semibold d-flex justify-content-between">
           <span>{{ column }}</span>
-          <span class="badge text-bg-secondary">{{ tickets|length }}</span>
+          <span class="badge badge-soft tone-slate">{{ tickets|length }}</span>
         </div>
-        <div class="card-body p-2 board-column {{ 'bg-light' if column == 'Backlog' }}"
+        <div class="card-body p-2 board-column {{ 'backlog-column' if column == 'Backlog' }}"
              data-column="{{ column }}"
              data-droppable="{{ 'yes' if column == 'Backlog' or sprint else 'no' }}"
              style="min-height: 300px;">
@@ -47,12 +45,12 @@
               <div class="card-body p-2">
                 <div class="d-flex justify-content-between small">
                   <a href="{{ url_for('ticket_view', ticket_id=t.id) }}" class="fw-semibold">{{ t.key }}</a>
-                  <span class="badge text-bg-{{ type_colors.get(t.type, 'secondary') }}">{{ t.type }}</span>
+                  <span class="badge badge-type type-{{ t.type|lower }}">{{ t.type }}</span>
                 </div>
                 <div class="my-1">{{ t.title }}</div>
                 <div class="d-flex flex-wrap gap-1 small align-items-center">
-                  <span class="badge text-bg-{{ priority_colors.get(t.priority, 'light') }}">{{ t.priority }}</span>
-                  {% if t.is_overdue(today) %}<span class="badge text-bg-danger">Overdue</span>{% endif %}
+                  <span class="badge badge-soft pri-{{ t.priority|lower }}">{{ t.priority }}</span>
+                  {% if t.is_overdue(today) %}<span class="badge badge-soft tone-red">Overdue</span>{% endif %}
                   {% if t.end_date %}<span class="text-muted">Due {{ t.end_date.strftime('%d %b') }}</span>{% endif %}
                 </div>
                 <div class="small text-muted mt-1">

@@ -53,22 +53,22 @@
 <div class="row g-3 mb-4">
   {% macro card(label, value, color, note='') %}
     <div class="col-6 col-md-3 col-xl">
-      <div class="card h-100 border-0 border-start border-4 border-{{ color }} shadow-sm">
+      <div class="card h-100">
         <div class="card-body">
-          <div class="text-uppercase small text-muted">{{ label }}</div>
+          <div class="text-uppercase small text-muted"><span class="kpi-dot dot-{{ color }}"></span>{{ label }}</div>
           <div class="fs-2 fw-semibold">{{ value }}</div>
           {% if note %}<div class="small text-muted">{{ note }}</div>{% endif %}
         </div>
       </div>
     </div>
   {% endmacro %}
-  {{ card("Total tickets", c.total, "primary") }}
-  {{ card("Open", c.open, "danger") }}
-  {{ card("Done", c.done, "success", c.done_pct ~ "% done") }}
-  {{ card("Overdue", c.overdue, "danger") }}
-  {{ card("Critical / High open", c.high_open, "warning") }}
-  {{ card("Open defects", c.defects_open, "danger") }}
-  {{ card("Avg open age", (c.avg_open_age ~ " d") if c.avg_open_age is not none else "-", "primary", "days since created") }}
+  {{ card("Total tickets", c.total, "slate") }}
+  {{ card("Open", c.open, "blue") }}
+  {{ card("Done", c.done, "green", c.done_pct ~ "% done") }}
+  {{ card("Overdue", c.overdue, "red") }}
+  {{ card("Critical / High open", c.high_open, "amber") }}
+  {{ card("Open defects", c.defects_open, "red") }}
+  {{ card("Avg open age", (c.avg_open_age ~ " d") if c.avg_open_age is not none else "-", "slate", "days since created") }}
 </div>
 
 <div class="row g-3 mb-4">

@@ -2,13 +2,24 @@
 (function () {
   const data = JSON.parse(document.getElementById("dashboard-data").textContent);
 
+  // Glass look (step 6): same colours as the soft badges, checked for colour-blind readers.
+  // Status is a blue scale (To Do light -> In Review dark) ending in green for Done.
   const COLORS = {
-    done: "#198754", remaining: "#dc3545", created: "#0d6efd",
-    priority: { Critical: "#842029", High: "#fd7e14", Medium: "#0dcaf0", Low: "#adb5bd" },
-    type: { Feature: "#0d6efd", Story: "#198754", Task: "#6c757d", Defect: "#dc3545" },
-    status: { "To Do": "#adb5bd", "In Progress": "#0d6efd", "In Review": "#ffc107", "Done": "#198754" },
+    done: "#2f9e6e", remaining: "#cbd5e1", created: "#2f6db3",
+    priority: { Critical: "#c2413b", High: "#c08a1e", Medium: "#2f6db3", Low: "#2a9d8f" },
+    type: { Feature: "#6a5acd", Story: "#2f9e6e", Task: "#2f6db3", Defect: "#c2413b" },
+    status: { "To Do": "#86b0e0", "In Progress": "#4f8fd0", "In Review": "#2a62a8", "Done": "#2f9e6e" },
   };
   const wholeNumbers = { beginAtZero: true, ticks: { precision: 0 } };
+
+  // Text, grid lines and the thin light gaps between bar segments and donut slices.
+  Chart.defaults.color = "#4c5270";
+  Chart.defaults.borderColor = "rgba(100, 116, 139, 0.18)";
+  Object.assign(Chart.defaults.elements.bar, {
+    borderRadius: 4, borderSkipped: false, borderWidth: 2, borderColor: "rgba(255, 255, 255, 0.9)",
+  });
+  Object.assign(Chart.defaults.elements.arc, { borderWidth: 2, borderColor: "rgba(255, 255, 255, 0.9)" });
+  Chart.defaults.datasets.bar.maxBarThickness = 48;
 
   function draw(id, config) {
     const canvas = document.getElementById(id);

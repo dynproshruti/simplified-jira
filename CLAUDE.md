@@ -26,6 +26,7 @@ Update this section at the end of every step.
 | 3 | Sprints and automatic rollover | Done | 100 tests pass; user checked it in the browser. `roll_over()` / `set_sprint_length()` in `models.py`; rollover runs in `before_request` with a `SELECT ... FOR UPDATE` lock on the settings row. Sprint length form on Admin (`POST /admin/sprint-length`). `ticket_history.changed_by_id` is now nullable: the existing `task_tracker` DB needs a one-time `ALTER TABLE ticket_history ALTER COLUMN changed_by_id DROP NOT NULL;` (`create_all` does not alter existing tables). |
 | 4 | Excel import with column mapping | Done | 163 tests pass; user checked it in the browser. Parsing/checking in `importer.py` (no Flask); routes `/import` -> `/import/mapping` -> `/import/preview` -> `/import/confirm` (+ `/import/cancel`) in app.py. Upload state in `session["import"]`; rows are re-checked at confirm. Uploads max 5 MB (`MAX_CONTENT_LENGTH`). |
 | 5 | Dashboard with cards, charts and filters | Done | 186 tests pass; user checked it in the browser. Counting in `dashboard.py` (no Flask); route `GET /dashboard` with `sprint` (id or `all`), `team_id`, `employee_id` query params (manager-only filters; bad values fall back to defaults). Chart data passed as `|tojson` in a `<script type="application/json">`, drawn by `static/dashboard.js`. Chart.js 4.4.1 in `static/chart/`. |
+| 6 | Glass look (approved from a preview page) | Done | 191 tests pass; user checked it in the browser. All styling in `static/glass.css` (loaded after Bootstrap; no layout or logic changes). Templates use `badge-soft` + `pri-*`/`tone-*` and `badge-type` + `type-*` classes, `kpi-dot dot-*` on dashboard cards. Chart colours and Chart.js defaults at the top of `static/dashboard.js`. `tests/test_style.py` checks the HTML hooks. |
 
 ---
 
@@ -246,6 +247,18 @@ Update this section at the end of every step.
   sees that employee's owned tickets.
 - Not built from the reference screenshot: upload/template/print buttons, tabs,
   "Reopened", "Aged > SLA days", stories-with-defect-count table (user chose not to).
+
+### Look (glassmorphism, step 6)
+- Approved by the user from a preview page. Light only (no dark mode).
+- Background: soft blue-grey with navy / steel blue / slate patches (no violet or pink).
+- Frosted translucent panels, 16px corners (12px on ticket cards), pill buttons,
+  blue-to-violet gradient primary button, frosted top bar with dark text.
+- Priority badges: soft tinted pills. Critical red, High amber, Medium blue, Low teal.
+- Type badges: neutral tag with a coloured dot. Feature violet, Story green, Task blue, Defect red.
+- Dashboard cards: a coloured dot before the label instead of a coloured left edge.
+- Charts use the badge colours. Red only for Critical / Defect / Overdue. Status is a
+  blue scale (To Do light -> In Review dark) with green for Done; Remaining is light slate.
+  Chart colours were checked for colour-blind readers; keep that if they change.
 
 ### Seed data
 - Team "Team Alpha"; `manager@example.com`, `emp1@example.com`,

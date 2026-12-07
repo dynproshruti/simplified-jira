@@ -5,9 +5,9 @@
 <a href="{{ url_for('home') }}">&larr; Board</a>
 <div class="d-flex flex-wrap align-items-center gap-2 my-3">
   <h1 class="h3 mb-0">{{ ticket.key }}</h1>
-  <span class="badge text-bg-secondary">{{ ticket.status }}</span>
-  <span class="badge text-bg-light border">{{ ticket.sprint.name if ticket.sprint else 'Backlog' }}</span>
-  {% if ticket.is_overdue() %}<span class="badge text-bg-danger">Overdue</span>{% endif %}
+  <span class="badge badge-soft tone-slate">{{ ticket.status }}</span>
+  <span class="badge badge-soft tone-slate">{{ ticket.sprint.name if ticket.sprint else 'Backlog' }}</span>
+  {% if ticket.is_overdue() %}<span class="badge badge-soft tone-red">Overdue</span>{% endif %}
 </div>
 
 <div class="row g-4">

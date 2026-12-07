@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Task Tracker{% endblock %} - Task Tracker</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='glass.css') }}">
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+<body class="glass-body">
+  <nav class="navbar navbar-expand glass-nav mb-4">
     <div class="container-fluid">
       <a class="navbar-brand" href="{{ url_for('home') }}">Task Tracker</a>
       {% if current_user.is_authenticated %}
@@ -21,7 +22,7 @@
           {% endif %}
         </ul>
         <span class="navbar-text me-3">{{ current_user.name }} ({{ current_user.team.name }})</span>
-        <a class="btn btn-outline-light btn-sm me-2" href="{{ url_for('change_password') }}">Change password</a>
+        <a class="btn btn-glass btn-sm me-2" href="{{ url_for('change_password') }}">Change password</a>
         <form method="post" action="{{ url_for('logout') }}" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="btn btn-danger btn-sm">Logout</button>

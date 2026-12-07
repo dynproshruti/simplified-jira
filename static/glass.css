@@ -1,0 +1,145 @@
+/* Glass look (step 6). Loaded after Bootstrap; only changes colours and shapes,
+   never layout or behaviour. Light only. Chart colours live in dashboard.js. */
+:root {
+  --glass-bg:
+    radial-gradient(circle at 12% 18%, rgba(37, 99, 175, .30), transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(56, 128, 150, .24), transparent 42%),
+    radial-gradient(circle at 70% 92%, rgba(100, 116, 139, .30), transparent 48%),
+    linear-gradient(135deg, #e6ebf2, #f3f5f8);
+  --glass-surface: rgba(255, 255, 255, .55);
+  --glass-surface-2: rgba(255, 255, 255, .32);
+  --glass-line: rgba(255, 255, 255, .75);
+  --glass-rule: rgba(100, 116, 139, .22);
+  --glass-shadow: 0 8px 28px rgba(20, 40, 80, .14);
+  --glass-ink: #1c1f33;
+  --glass-blur: blur(16px) saturate(160%);
+  --glass-primary: linear-gradient(135deg, #4f63ff, #8a5cff);
+}
+
+body.glass-body {
+  min-height: 100vh;
+  background: var(--glass-bg) fixed;
+  color: var(--glass-ink);
+}
+
+/* Top bar */
+.navbar.glass-nav {
+  background: rgba(255, 255, 255, .4);
+  border-bottom: 1px solid var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.navbar.glass-nav .navbar-brand,
+.navbar.glass-nav .navbar-text { color: var(--glass-ink); }
+
+/* Frosted panels */
+.card {
+  --bs-card-bg: var(--glass-surface);
+  --bs-card-border-color: var(--glass-line);
+  --bs-card-border-radius: 16px;
+  --bs-card-inner-border-radius: 15px;
+  --bs-card-cap-bg: transparent;
+  box-shadow: var(--glass-shadow) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.card-header { border-bottom-color: var(--glass-line); }
+.board-column.backlog-column { background: var(--glass-surface-2); }
+.ticket-card {
+  --bs-card-border-radius: 12px;
+  --bs-card-inner-border-radius: 11px;
+  box-shadow: 0 4px 14px rgba(20, 40, 80, .10) !important;
+}
+
+/* Buttons and form fields */
+.btn { --bs-btn-border-radius: 999px; --bs-btn-padding-x: .9rem; }
+.btn-sm { --bs-btn-border-radius: 999px; --bs-btn-padding-x: .75rem; }
+.btn-primary {
+  background-image: var(--glass-primary);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(91, 99, 255, .35);
+}
+.btn-primary:hover, .btn-primary:focus-visible { filter: brightness(1.06); }
+.btn-glass {
+  --bs-btn-color: var(--glass-ink);
+  --bs-btn-bg: var(--glass-surface-2);
+  --bs-btn-border-color: var(--glass-line);
+  --bs-btn-hover-color: var(--glass-ink);
+  --bs-btn-hover-bg: var(--glass-surface);
+  --bs-btn-hover-border-color: var(--glass-line);
+  --bs-btn-active-bg: var(--glass-surface);
+}
+.form-control, .form-select {
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, .6);
+  border-color: var(--glass-rule);
+}
+.alert {
+  --bs-alert-border-radius: 12px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Tables and lists */
+.table {
+  --bs-table-bg: var(--glass-surface);
+  --bs-border-color: var(--glass-rule);
+}
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: var(--glass-rule);
+}
+
+/* Soft badges: a light tint of the colour with darker text */
+.badge.badge-soft {
+  --tone: #4a5568;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--tone);
+  background: rgba(74, 85, 104, .12); /* fallback for browsers without color-mix */
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.tone-red, .pri-critical { --tone: #a61b1b; }
+.tone-amber, .pri-high { --tone: #8f4f08; }
+.tone-blue, .pri-medium { --tone: #1d5596; }
+.tone-teal, .pri-low { --tone: #17675e; }
+.tone-green { --tone: #146c43; }
+.tone-slate { --tone: #4a5568; }
+
+/* Ticket type: a neutral tag with a small coloured dot */
+.badge.badge-type {
+  --tone: #4a5568;
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--glass-ink);
+  background: var(--glass-surface-2);
+  border: 1px solid var(--glass-line);
+}
+.badge.badge-type::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.type-feature { --tone: #4b3fb0; }
+.type-story { --tone: #146c43; }
+.type-task { --tone: #1d5596; }
+.type-defect { --tone: #a61b1b; }
+
+/* Dashboard cards: a coloured dot before the label */
+.kpi-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.dot-slate { background: #64748b; }
+.dot-blue { background: #2f6db3; }
+.dot-green { background: #2f9e6e; }
+.dot-red { background: #c2413b; }
+.dot-amber { background: #c08a1e; }

@@ -3,7 +3,7 @@
 {% endfor %}
 {% if check.skipped %}
   <h2 class="h5 mt-4">Skipped rows ({{ check.skipped_count }})</h2>
-  <table class="table table-sm table-bordered bg-white">
+  <table class="table table-sm table-bordered">
     <thead><tr><th>Sheet</th><th>Row</th><th>Title</th><th>Reason</th></tr></thead>
     <tbody>
     {% for s in check.skipped %}
