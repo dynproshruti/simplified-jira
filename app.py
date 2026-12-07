@@ -16,13 +16,14 @@ from flask_login import (
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from sqlalchemy import func
 
+from dashboard import ALL_SPRINTS, dashboard_data, employee_choices
 from importer import (
     ALLOWED_EXTENSIONS, FIELDS, MANAGER_ONLY_FIELDS, ImportFileError, auto_mapping, check_file,
     create_tickets, header_labels, header_problem, mapping_problems, read_file,
 )
 from models import (
     BOARD_COLUMNS, DEFAULT_SPRINT_LENGTH_DAYS, MAX_SPRINT_LENGTH_DAYS, MIN_SPRINT_LENGTH_DAYS,
-    PRIORITIES, ROLES, TICKET_TYPES, TO_DO, Setting, Team, Ticket, User,
+    PRIORITIES, ROLES, STATUSES, TICKET_TYPES, TO_DO, Setting, Sprint, Team, Ticket, User,
     active_sprint, add_history, board_tickets, can_delete, can_set_owner, can_view,
     change_type, db, deactivate_user, delete_ticket, move_problem, move_ticket,
     password_problem, roll_over, set_owner, set_sprint_length, visible_tickets,
@@ -324,6 +325,42 @@ def register_routes(app):
         move_ticket(ticket, column, sprint, changed_by=current_user)
         db.session.commit()
         return jsonify(ok=True)
+
+    # ---------- dashboard ----------
+
+    @app.route("/dashboard")
+    @login_required
+    def dashboard():
+        active = active_sprint()
+        sprints = Sprint.query.order_by(Sprint.start_date.desc(), Sprint.id.desc()).all()
+        choice = request.args.get("sprint", "")
+        sprint = ALL_SPRINTS if choice == ALL_SPRINTS else (get_by_id(Sprint, choice) or active or ALL_SPRINTS)
+        team_id = employee_id = None
+        teams, employees = [], []
+        if current_user.is_manager:  # employees never get team/employee filters
+            teams = Team.query.order_by(Team.name).all()
+            team_id = parse_id(request.args.get("team_id"))
+            if team_id not in {t.id for t in teams}:
+                team_id = None
+            employees = employee_choices(team_id)
+            employee_id = parse_id(request.args.get("employee_id"))
+            if employee_id not in {u.id for u in employees}:
+                employee_id = None
+        data = dashboard_data(current_user, sprint, active, team_id, employee_id)
+        charts = {  # handed to static/dashboard.js as JSON
+            "priority": data["by_priority"],
+            "type": data["by_type"],
+            "statuses": STATUSES,
+            "employees": data["per_employee"],
+            "progress": data["progress"],
+            "trend": [{"week": r["week"].strftime("%d %b"), "created": r["created"], "done": r["done"]}
+                      for r in data["trend"]],
+        }
+        return render_template(
+            "dashboard.html", data=data, charts=charts, sprints=sprints, active=active,
+            sprint=sprint, all_sprints=ALL_SPRINTS, teams=teams, team_id=team_id,
+            employees=employees, employee_id=employee_id,
+        )
 
     # ---------- tickets ----------
 

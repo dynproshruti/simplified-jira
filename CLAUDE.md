@@ -25,7 +25,7 @@ Update this section at the end of every step.
 | 2 | Board (create/edit/drag/delete) and ticket history | Done | 80 tests pass; user checked all drag/assign/delete flows in the browser. Rules live in `models.py` (`move_problem`, `can_*`, `move_ticket`); drag = POST `/tickets/<id>/move` JSON with `X-CSRFToken`. SortableJS 1.15.6 in `static/sortable/`. Board reloads after a successful drag. Form ids go through `parse_id`/`get_by_id` (no overflow crashes). |
 | 3 | Sprints and automatic rollover | Done | 100 tests pass; user checked it in the browser. `roll_over()` / `set_sprint_length()` in `models.py`; rollover runs in `before_request` with a `SELECT ... FOR UPDATE` lock on the settings row. Sprint length form on Admin (`POST /admin/sprint-length`). `ticket_history.changed_by_id` is now nullable: the existing `task_tracker` DB needs a one-time `ALTER TABLE ticket_history ALTER COLUMN changed_by_id DROP NOT NULL;` (`create_all` does not alter existing tables). |
 | 4 | Excel import with column mapping | Done | 163 tests pass; user checked it in the browser. Parsing/checking in `importer.py` (no Flask); routes `/import` -> `/import/mapping` -> `/import/preview` -> `/import/confirm` (+ `/import/cancel`) in app.py. Upload state in `session["import"]`; rows are re-checked at confirm. Uploads max 5 MB (`MAX_CONTENT_LENGTH`). |
-| 5 | Dashboard with cards, charts and filters | Not started | |
+| 5 | Dashboard with cards, charts and filters | Built, waiting for user's browser check | 186 tests pass. Counting in `dashboard.py` (no Flask); route `GET /dashboard` with `sprint` (id or `all`), `team_id`, `employee_id` query params (manager-only filters; bad values fall back to defaults). Chart data passed as `|tojson` in a `<script type="application/json">`, drawn by `static/dashboard.js`. Chart.js 4.4.1 in `static/chart/`. |
 
 ---
 
@@ -233,6 +233,19 @@ Update this section at the end of every step.
 - Sprint progress chart counts tickets. "All sprints" shows one bar per sprint (done vs remaining).
 - Managers who own tickets appear in the "work per employee" chart.
   Deactivated users do not appear.
+- Seven cards: Total, Open, Done (with % done), Overdue, Critical/High open,
+  Open defects, Avg open age (days since created, open tickets only).
+- Charts: sprint progress (done vs remaining, stacked bars), weekly created vs
+  moved to Done (from history; weeks start Monday; a sprint's weeks, or the last
+  8 weeks for "All sprints"), open by priority (donut), open by type (donut),
+  work per employee (stacked by status; managers only, only active users who
+  own at least one of the filtered tickets).
+- Backlog tickets are counted for the active sprint and "All sprints", not when
+  an older sprint is picked. The sprint progress chart never counts the Backlog.
+- An employee's "own numbers" = tickets they own. A manager picking an employee
+  sees that employee's owned tickets.
+- Not built from the reference screenshot: upload/template/print buttons, tabs,
+  "Reopened", "Aged > SLA days", stories-with-defect-count table (user chose not to).
 
 ### Seed data
 - Team "Team Alpha"; `manager@example.com`, `emp1@example.com`,

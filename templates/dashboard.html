@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block container_class %}container-fluid px-4{% endblock %}
+{% block content %}
+{% set c = data.cards %}
+
+<div class="d-flex flex-wrap align-items-baseline gap-3 mb-3">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <span class="text-muted">
+    {% if not current_user.is_manager %}Your tickets only &middot; {% endif %}
+    {% if sprint == all_sprints %}
+      All sprints and the Backlog
+    {% else %}
+      {{ sprint.name }}: {{ sprint.start_date.strftime('%d %b %Y') }} to {{ sprint.end_date.strftime('%d %b %Y') }}
+      {% if active and sprint.id == active.id %}(active, Backlog included){% endif %}
+    {% endif %}
+  </span>
+</div>
+
+<form method="get" class="card card-body mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-sm-6 col-lg-3">
+      <label for="sprint" class="form-label">Sprint</label>
+      <select id="sprint" name="sprint" class="form-select" onchange="this.form.submit()">
+        <option value="{{ all_sprints }}" {{ 'selected' if sprint == all_sprints }}>All sprints</option>
+        {% for s in sprints %}
+          <option value="{{ s.id }}" {{ 'selected' if sprint != all_sprints and s.id == sprint.id }}>
+            {{ s.name }}{% if active and s.id == active.id %} (active){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if current_user.is_manager %}
+      <div class="col-sm-6 col-lg-3">
+        <label for="team_id" class="form-label">Team</label>
+        <select id="team_id" name="team_id" class="form-select" onchange="this.form.submit()">
+          <option value="">All teams</option>
+          {% for t in teams %}<option value="{{ t.id }}" {{ 'selected' if t.id == team_id }}>{{ t.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="employee_id" class="form-label">Employee</label>
+        <select id="employee_id" name="employee_id" class="form-select" onchange="this.form.submit()">
+          <option value="">All employees</option>
+          {% for u in employees %}<option value="{{ u.id }}" {{ 'selected' if u.id == employee_id }}>{{ u.name }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <noscript><div class="col-auto"><button class="btn btn-secondary" type="submit">Show</button></div></noscript>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  {% macro card(label, value, color, note='') %}
+    <div class="col-6 col-md-3 col-xl">
+      <div class="card h-100 border-0 border-start border-4 border-{{ color }} shadow-sm">
+        <div class="card-body">
+          <div class="text-uppercase small text-muted">{{ label }}</div>
+          <div class="fs-2 fw-semibold">{{ value }}</div>
+          {% if note %}<div class="small text-muted">{{ note }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+  {% endmacro %}
+  {{ card("Total tickets", c.total, "primary") }}
+  {{ card("Open", c.open, "danger") }}
+  {{ card("Done", c.done, "success", c.done_pct ~ "% done") }}
+  {{ card("Overdue", c.overdue, "danger") }}
+  {{ card("Critical / High open", c.high_open, "warning") }}
+  {{ card("Open defects", c.defects_open, "danger") }}
+  {{ card("Avg open age", (c.avg_open_age ~ " d") if c.avg_open_age is not none else "-", "primary", "days since created") }}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h6 fw-semibold">Sprint progress (tickets)</h2>
+      <div style="height: 280px;"><canvas id="chart-progress"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h6 fw-semibold">Weekly: created vs moved to Done</h2>
+      <div style="height: 280px;"><canvas id="chart-trend"></canvas></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 {{ 'col-lg-3' if current_user.is_manager }}">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h6 fw-semibold">Open tickets by priority</h2>
+      {% if c.open %}<div style="height: 260px;"><canvas id="chart-priority"></canvas></div>
+      {% else %}<p class="text-muted mb-0">No open tickets.</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-6 {{ 'col-lg-3' if current_user.is_manager }}">
+    <div class="card h-100 shadow-sm"><div class="card-body">
+      <h2 class="h6 fw-semibold">Open tickets by type</h2>
+      {% if c.open %}<div style="height: 260px;"><canvas id="chart-type"></canvas></div>
+      {% else %}<p class="text-muted mb-0">No open tickets.</p>{% endif %}
+    </div></div>
+  </div>
+  {% if current_user.is_manager %}
+    <div class="col-lg-6">
+      <div class="card h-100 shadow-sm"><div class="card-body">
+        <h2 class="h6 fw-semibold">Work per employee</h2>
+        {% if data.per_employee %}<div style="height: 260px;"><canvas id="chart-employees"></canvas></div>
+        {% else %}<p class="text-muted mb-0">Nobody owns any of these tickets.</p>{% endif %}
+      </div></div>
+    </div>
+  {% endif %}
+</div>
+
+<script type="application/json" id="dashboard-data">{{ charts|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='chart/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+{% endblock %}
